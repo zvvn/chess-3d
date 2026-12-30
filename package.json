@@ -1,0 +1,30 @@
+{
+  "name": "chess-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "3D Browser Chess in Three.js with Blender Python asset pipeline, complete FIDE rules, and multiplayer lobby + spectator mode",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:client": "vite",
+    "dev:server": "tsx watch server/index.ts",
+    "build": "vite build && tsc -p tsconfig.server.json",
+    "build:standalone": "node scripts/build-standalone.mjs",
+    "start": "node dist-server/server/index.js",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "assets:generate": "node scripts/run-blender.mjs generate"
+  },
+  "dependencies": {
+    "three": "^0.172.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/three": "^0.172.0",
+    "@types/ws": "^8.5.14",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7"
+  }
+}
