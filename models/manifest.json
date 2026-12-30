@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "setName": "Generic Staunton (Blender Procedural)",
+  "squareSize": 1.0,
+  "board": {
+    "url": "models/board.glb",
+    "scale": 1.0,
+    "yOffset": 0.0,
+    "applyThemeMaterials": true
+  },
+  "pieces": {
+    "p": {
+      "name": "Pawn",
+      "url": "models/pieces/pawn.glb",
+      "targetHeight": 0.95,
+      "maxFootprint": 0.72,
+      "autoNormalize": true,
+      "scale": 1.0,
+      "yOffset": 0.0,
+      "whiteFacingRad": 0.0,
+      "blackFacingRad": 3.1415926535,
+      "tintMode": "recolor"
+    },
+    "r": {
+      "name": "Rook",
+      "url": "models/pieces/rook.glb",
+      "targetHeight": 1.12,
+      "maxFootprint": 0.76,
+      "autoNormalize": true,
+      "scale": 1.0,
+      "yOffset": 0.0,
+      "whiteFacingRad": 0.0,
+      "blackFacingRad": 3.1415926535,
+      "tintMode": "recolor"
+    },
+    "n": {
+      "name": "Knight",
+      "url": "models/pieces/knight.glb",
+      "targetHeight": 1.28,
+      "maxFootprint": 0.80,
+      "autoNormalize": true,
+      "scale": 1.0,
+      "yOffset": 0.0,
+      "whiteFacingRad": 0.0,
+      "blackFacingRad": 3.1415926535,
+      "tintMode": "recolor"
+    },
+    "b": {
+      "name": "Bishop",
+      "url": "models/pieces/bishop.glb",
+      "targetHeight": 1.42,
+      "maxFootprint": 0.78,
+      "autoNormalize": true,
+      "scale": 1.0,
+      "yOffset": 0.0,
+      "whiteFacingRad": 0.0,
+      "blackFacingRad": 3.1415926535,
+      "tintMode": "recolor"
+    },
+    "q": {
+      "name": "Queen",
+      "url": "models/pieces/queen.glb",
+      "targetHeight": 1.64,
+      "maxFootprint": 0.82,
+      "autoNormalize": true,
+      "scale": 1.0,
+      "yOffset": 0.0,
+      "whiteFacingRad": 0.0,
+      "blackFacingRad": 3.1415926535,
+      "tintMode": "recolor"
+    },
+    "k": {
+      "name": "King",
+      "url": "models/pieces/king.glb",
+      "targetHeight": 1.84,
+      "maxFootprint": 0.84,
+      "autoNormalize": true,
+      "scale": 1.0,
+      "yOffset": 0.0,
+      "whiteFacingRad": 0.0,
+      "blackFacingRad": 3.1415926535,
+      "tintMode": "recolor"
+    }
+  }
+}

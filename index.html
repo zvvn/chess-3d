@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#0c0e14" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c0e14'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='42' fill='%23f0ca7b'%3E%E2%99%94%3C/text%3E%3C/svg%3E"
+    />
+    <title>Grandmaster 3D Chess — FIDE Online Lobby</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-BSS-0H5u.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DLCyzrtu.css">
+  </head>
+  <body>
+    <div id="app">
+      <div id="canvas-wrap"></div>
+
+      <!-- Top Floating Navigation Bar -->
+      <header id="top-bar" class="glass">
+        <div class="brand">
+          <span class="brand-crown">♔</span>
+          <div>
+            <div class="brand-title">GRANDMASTER 3D</div>
+            <div class="brand-sub">FIDE Laws of Chess · Three.js</div>
+          </div>
+        </div>
+
+        <div id="room-pill-wrap" class="room-pill-wrap hidden">
+          <span id="role-badge" class="badge badge-gold">Spectating</span>
+          <span id="variant-badge" class="badge badge-gold hidden" title="Chess960 (Fischer Random)">960</span>
+          <span id="room-name-label" class="room-name">Lobby</span>
+          <button id="btn-copy-invite" class="btn btn-sm btn-ghost" title="Copy room invite link">
+            <span id="room-code-label">------</span><span class="hide-xs"> · Copy Invite</span><span class="show-xs"> ⧉</span>
+          </button>
+          <span id="spectator-count-pill" class="badge badge-muted">👁 0</span>
+        </div>
+
+        <div class="top-actions">
+          <select id="theme-select" class="select-sm" title="Board & Piece Theme">
+            <option value="walnut">Walnut &amp; Ivory</option>
+            <option value="marble">Imperial Marble</option>
+            <option value="obsidian">Obsidian &amp; Gold</option>
+          </select>
+          <button id="btn-models" class="btn btn-sm btn-ghost" title="Swap or preview custom 3D .glb models">
+            <span class="hide-xs">3D </span>Models
+          </button>
+          <button id="btn-settings" class="btn btn-sm btn-ghost" title="Player Settings &amp; Controls">
+            ⚙<span class="hide-xs"> Settings</span>
+          </button>
+          <button id="btn-toggle-hud" class="btn btn-sm btn-ghost hidden" title="Show or hide side panel">
+            Hide Panel
+          </button>
+          <button id="btn-mute" class="btn btn-sm btn-ghost" title="Toggle Sound">🔊</button>
+          <button id="btn-leave-room" class="btn btn-sm btn-danger hidden">Leave</button>
+        </div>
+      </header>
+
+      <!-- Compact Opponent Strip (visible when side panel is collapsed / on mobile) -->
+      <div id="compact-top-bar" class="glass hidden">
+        <div class="compact-player">
+          <span class="piece-dot dot-black" id="compact-top-dot"></span>
+          <span class="compact-name" id="compact-top-name">Opponent</span>
+          <span class="compact-cap" id="compact-top-cap"></span>
+        </div>
+        <div class="compact-status" id="compact-status">White to move</div>
+        <div class="compact-clock" id="compact-top-clock">--:--</div>
+      </div>
+
+      <!-- Live Position Evaluation Bar (vertical left edge on desktop, horizontal strip on mobile) -->
+      <div id="eval-bar-wrap" class="eval-bar-wrap white-ahead hidden" aria-label="Live position evaluation">
+        <div id="eval-bar-track" class="eval-bar-track">
+          <div id="eval-bar-fill" class="eval-bar-fill"></div>
+          <span id="eval-bar-score" class="eval-bar-score">0.0</span>
+        </div>
+      </div>
+
+      <!-- 2-Step Move Confirmation Floating Bar -->
+      <div id="confirm-move-bar" class="confirm-move-bar glass hidden" role="region" aria-label="Move confirmation">
+        <span id="confirm-move-label" class="confirm-move-label">Confirm e2→e4</span>
+        <div class="confirm-move-actions">
+          <button id="btn-confirm-move" type="button" class="btn btn-xs btn-gold">Confirm ✓</button>
+          <button id="btn-cancel-confirm" type="button" class="btn btn-xs btn-ghost">Cancel ✕</button>
+        </div>
+      </div>
+
+      <!-- Bottom-Left Camera & Replay Controls (visible in game) -->
+      <div id="camera-bar" class="glass hidden">
+        <button class="btn btn-xs btn-ghost" data-cam="player" title="Snap to your seat">My Side</button>
+        <button class="btn btn-xs btn-ghost" data-cam="flip" title="Flip perspective">Flip</button>
+        <button class="btn btn-xs btn-ghost hide-xs" data-cam="broadcast" title="Isometric spectator view">Broadcast</button>
+        <button class="btn btn-xs btn-ghost" data-cam="top" title="Top-down tactical view">Top</button>
+        <button id="btn-lock-cam" class="btn btn-xs btn-ghost" title="Lock camera orbit for effortless touch play">🔓 Orbit</button>
+        <button id="premove-pill" class="premove-pill hidden" type="button" title="Cancel queued premove (Right-click or Esc)">
+          <span id="premove-pill-label">Premove: e2→e4</span>
+          <span class="premove-pill-x" aria-hidden="true">✕</span>
+        </button>
+        <span id="replay-banner" class="replay-pill hidden">
+          Move <span id="replay-ply-label">0</span>
+          <button id="btn-back-live" class="btn btn-xs btn-gold">Live</button>
+        </span>
+      </div>
+
+      <!-- Compact Bottom Player Bar (visible when side panel is collapsed / on mobile) -->
+      <div id="compact-bar" class="glass hidden">
+        <div class="compact-player">
+          <span class="piece-dot dot-white" id="compact-bottom-dot"></span>
+          <span class="compact-name" id="compact-bottom-name">You</span>
+          <span class="compact-cap" id="compact-bottom-cap"></span>
+        </div>
+        <div class="compact-right">
+          <button id="btn-compact-action" class="btn btn-xs btn-gold hidden">Action</button>
+          <div class="compact-clock" id="compact-bottom-clock">--:--</div>
+          <button id="btn-expand-hud" class="btn btn-xs btn-gold">Menu</button>
+        </div>
+      </div>
+
+      <!-- Backdrop for mobile slide-up HUD sheet -->
+      <div id="hud-backdrop" class="hud-backdrop hidden"></div>
+
+      <!-- Right Sidebar / Mobile Bottom-Sheet HUD -->
+      <aside id="game-hud" class="glass hidden">
+        <div class="hud-sheet-header">
+          <span class="hud-sheet-title">Table Controls</span>
+          <div class="hud-sheet-controls">
+            <select id="theme-select-mobile" class="select-sm" title="Board & Piece Theme">
+              <option value="walnut">Walnut &amp; Ivory</option>
+              <option value="marble">Imperial Marble</option>
+              <option value="obsidian">Obsidian &amp; Gold</option>
+            </select>
+            <button id="btn-models-mobile" type="button" class="btn btn-xs btn-ghost" title="Custom 3D Models">3D</button>
+            <button id="btn-settings-mobile" type="button" class="btn btn-xs btn-ghost" title="Player Settings">⚙</button>
+            <button id="btn-close-hud-sheet" class="btn btn-xs btn-ghost">✕ Done</button>
+          </div>
+        </div>
+
+        <!-- Dedicated 3D Tactics Puzzles Panel (shown ONLY in puzzle mode) -->
+        <section id="puzzle-panel" class="puzzle-panel hidden" aria-label="3D Tactics Puzzles">
+          <div class="puzzle-stats-row">
+            <div class="puzzle-stat-box">
+              <span class="puzzle-stat-label">Rating</span>
+              <div class="puzzle-stat-val-wrap">
+                <span id="puzzle-rating-val" class="puzzle-stat-val">1200</span>
+                <span id="puzzle-rating-delta" class="puzzle-rating-delta hidden"></span>
+              </div>
+            </div>
+            <div class="puzzle-stat-box">
+              <span class="puzzle-stat-label">Streak</span>
+              <span id="puzzle-streak-val" class="puzzle-stat-val">0</span>
+            </div>
+            <div class="puzzle-stat-box">
+              <span class="puzzle-stat-label">Best</span>
+              <span id="puzzle-best-streak-val" class="puzzle-stat-val">0</span>
+            </div>
+          </div>
+
+          <label class="field puzzle-theme-field">
+            <span>Tactics Theme</span>
+            <select id="select-puzzle-theme" class="select-sm"></select>
+          </label>
+
+          <div class="puzzle-card">
+            <div class="puzzle-card-head">
+              <h3 id="puzzle-title" class="puzzle-title">Loading Puzzle...</h3>
+              <span id="puzzle-target-rating" class="badge badge-gold">1200</span>
+            </div>
+            <div class="puzzle-meta-row">
+              <span id="puzzle-turn-badge" class="badge badge-white">White to move</span>
+              <div id="puzzle-tags" class="puzzle-tags"></div>
+            </div>
+          </div>
+
+          <div id="puzzle-feedback" class="puzzle-feedback">Find the best move!</div>
+
+          <div class="puzzle-actions-grid">
+            <button id="btn-puzzle-hint" type="button" class="btn btn-sm btn-ghost">💡 Hint</button>
+            <button id="btn-puzzle-solution" type="button" class="btn btn-sm btn-ghost">👁 Solution</button>
+            <button id="btn-puzzle-retry" type="button" class="btn btn-sm btn-ghost">↺ Retry</button>
+            <button id="btn-puzzle-next" type="button" class="btn btn-sm btn-gold">Next Puzzle →</button>
+          </div>
+
+          <button id="btn-puzzle-analyze" type="button" class="btn btn-xs btn-analyze">
+            🔬 Analyze Position
+          </button>
+        </section>
+
+        <!-- Top opponent card -->
+        <div id="player-card-top" class="player-card">
+          <div class="player-meta">
+            <span class="piece-dot dot-black" id="top-dot"></span>
+            <div class="player-name-wrap">
+              <div class="player-name" id="top-name">Waiting...</div>
+              <div class="captured-row" id="top-captured"></div>
+            </div>
+          </div>
+          <div class="clock" id="top-clock">--:--</div>
+        </div>
+
+        <!-- Status & FIDE Banner -->
+        <div id="status-banner" class="status-banner">
+          <div id="status-main" class="status-main">Waiting for opponent...</div>
+          <div id="status-sub" class="status-sub">Share the room code so someone can join.</div>
+        </div>
+
+        <!-- Incoming Draw Offer / Claimable FIDE Draw Alerts -->
+        <div id="draw-alert-bar" class="alert-bar hidden"></div>
+
+        <!-- Incoming / Pending Takeback Request Alert -->
+        <div id="takeback-alert-bar" class="alert-bar alert-bar-takeback hidden"></div>
+
+        <!-- Spectator Take Open Seat CTA (only shown when spectator & seat is open and not mid-game) -->
+        <div id="spectator-cta" class="spectator-cta hidden">
+          <span>You are spectating. A player seat is open.</span>
+          <button id="btn-take-seat" class="btn btn-xs btn-gold">Take Seat</button>
+        </div>
+
+        <!-- Waiting Room: Add AI Opponent CTA -->
+        <div id="waiting-ai-cta" class="waiting-ai-cta hidden">
+          <div class="waiting-ai-text">Don't want to wait? Play an AI bot while spectators watch:</div>
+          <div class="waiting-ai-controls">
+            <select id="select-waiting-ai" class="select-sm" aria-label="AI Bot Difficulty"></select>
+            <button id="btn-add-waiting-ai" type="button" class="btn btn-xs btn-gold">Add AI Bot</button>
+          </div>
+        </div>
+
+        <!-- Post-Game Review Summary & Progress Card -->
+        <div id="review-panel" class="review-panel hidden">
+          <div id="review-progress-wrap" class="review-progress-wrap hidden">
+            <div class="review-progress-head">
+              <span id="review-progress-label">Analyzing 0 / 0...</span>
+              <button id="btn-cancel-review" type="button" class="btn btn-xs btn-ghost">Cancel</button>
+            </div>
+            <div class="review-progress-track">
+              <div id="review-progress-fill" class="review-progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div id="review-summary-body" class="review-summary-body hidden">
+            <div class="review-accuracy-row">
+              <div class="accuracy-box accuracy-white">
+                <span class="accuracy-label">White</span>
+                <span id="review-white-acc" class="accuracy-value">--%</span>
+              </div>
+              <div class="review-title-col">
+                <span class="review-heading">Game Review</span>
+                <button id="btn-close-review" type="button" class="btn-link-xs" title="Hide review summary">Hide</button>
+              </div>
+              <div class="accuracy-box accuracy-black">
+                <span class="accuracy-label">Black</span>
+                <span id="review-black-acc" class="accuracy-value">--%</span>
+              </div>
+            </div>
+            <div id="review-badges" class="review-badges"></div>
+          </div>
+
+          <div id="move-review-callout" class="move-review-callout hidden"></div>
+        </div>
+
+        <!-- Move History & Replay Scrubber -->
+        <div class="panel-section moves-section">
+          <div class="section-header">
+            <span>Moves (FIDE SAN)</span>
+            <div class="replay-controls">
+              <button id="btn-nav-start" class="btn-icon" title="Start">⏮</button>
+              <button id="btn-nav-prev" class="btn-icon" title="Previous move">◀</button>
+              <button id="btn-nav-next" class="btn-icon" title="Next move">▶</button>
+              <button id="btn-nav-end" class="btn-icon" title="Live position">⏭</button>
+            </div>
+          </div>
+          <div id="opening-banner" class="opening-banner hidden" title="Detected ECO Chess Opening">
+            <span id="opening-eco" class="opening-eco"></span>
+            <span id="opening-name" class="opening-name"></span>
+          </div>
+          <div id="move-list" class="move-list"></div>
+          <div id="moves-cta-row" class="moves-cta-row hidden">
+            <button id="btn-analyze-game" type="button" class="btn btn-xs btn-analyze hidden" title="Run engine accuracy & move-by-move review">
+              Analyze Game
+            </button>
+            <button id="btn-practice-here" type="button" class="btn btn-xs btn-practice hidden" title="Launch Solo vs AI starting from this exact position">
+              ⚔ Practice vs AI
+            </button>
+          </div>
+          <div class="export-row">
+            <button id="btn-copy-fen" class="btn btn-xs btn-ghost">Copy FEN</button>
+            <button id="btn-copy-pgn" class="btn btn-xs btn-ghost">Copy PGN</button>
+            <button id="btn-download-pgn" class="btn btn-xs btn-ghost">Export .pgn</button>
+          </div>
+        </div>
+
+        <!-- Player Action Controls (hidden for spectators) -->
+        <div id="player-actions" class="player-actions hidden">
+          <button id="btn-takeback" type="button" class="btn btn-sm btn-ghost hidden" title="Undo or request a takeback">
+            ↩ Takeback
+          </button>
+          <button id="btn-offer-draw" class="btn btn-sm btn-ghost">Offer Draw</button>
+          <button id="btn-claim-3fold" class="btn btn-sm btn-gold hidden" title="FIDE Article 9.2">
+            Claim 3-Fold
+          </button>
+          <button id="btn-claim-50" class="btn btn-sm btn-gold hidden" title="FIDE Article 9.3">
+            Claim 50-Move
+          </button>
+          <button id="btn-abort" type="button" class="btn btn-sm btn-danger hidden">Abort</button>
+          <button id="btn-resign" class="btn btn-sm btn-danger">Resign</button>
+          <button id="btn-rematch" class="btn btn-sm btn-gold hidden">Rematch</button>
+        </div>
+
+        <!-- Premove, Live Eval Bar & History Toggles -->
+        <div id="premove-toggle-row" class="premove-toggle-row">
+          <label id="premove-toggle-wrap" class="check-label premove-check-label hidden" title="Queue up to 5 moves while waiting for your opponent (FIDE-validated on your turn)">
+            <input id="check-premoves" type="checkbox" checked />
+            <span>Premoves</span>
+          </label>
+          <label class="check-label eval-check-label" title="Toggle live position evaluation bar">
+            <input id="check-eval-bar" type="checkbox" checked />
+            <span>Eval Bar</span>
+          </label>
+          <button id="btn-hud-archive" type="button" class="btn btn-xs btn-ghost hud-history-btn" title="Open Saved Game History Archive">
+            📜 History
+          </button>
+        </div>
+
+        <!-- Spectators & Chat Tabs -->
+        <div class="panel-section chat-section">
+          <div class="tab-bar">
+            <button class="tab-btn active" data-tab="chat">Table Chat</button>
+            <button class="tab-btn" data-tab="spectators">
+              Spectators (<span id="spec-tab-count">0</span>)
+            </button>
+          </div>
+          <div id="tab-chat" class="tab-pane active">
+            <div id="chat-log" class="chat-log"></div>
+            <form id="chat-form" class="chat-form">
+              <input
+                id="chat-input"
+                type="text"
+                placeholder="Say something to the table..."
+                maxlength="240"
+                autocomplete="off"
+              />
+              <button type="submit" class="btn btn-xs btn-gold">Send</button>
+            </form>
+          </div>
+          <div id="tab-spectators" class="tab-pane">
+            <ul id="spectator-list" class="spectator-list"></ul>
+          </div>
+        </div>
+
+        <!-- Bottom player card -->
+        <div id="player-card-bottom" class="player-card">
+          <div class="player-meta">
+            <span class="piece-dot dot-white" id="bottom-dot"></span>
+            <div class="player-name-wrap">
+              <div class="player-name" id="bottom-name">You</div>
+              <div class="captured-row" id="bottom-captured"></div>
+            </div>
+          </div>
+          <div class="clock" id="bottom-clock">--:--</div>
+        </div>
+      </aside>
+
+      <!-- Lobby Overlay (shown before entering a table) -->
+      <div id="lobby-overlay">
+        <div class="lobby-card glass">
+          <div class="lobby-header">
+            <div>
+              <h1 class="lobby-title">Grandmaster 3D Chess</h1>
+              <p class="lobby-subtitle">
+                Full FIDE Laws of Chess · First 2 joiners play, everyone after joins as a live Spectator.
+              </p>
+            </div>
+            <div class="connection-pill" id="conn-status">
+              <span class="status-dot"></span>
+              <span id="conn-label">Connecting...</span>
+            </div>
+          </div>
+
+          <!-- Profile & Direct Join Row -->
+          <div class="lobby-toolbar">
+            <label class="field-inline">
+              <span>Display Name</span>
+              <input id="input-player-name" type="text" maxlength="24" placeholder="Enter your name" />
+            </label>
+            <form id="join-code-form" class="join-code-form">
+              <input
+                id="input-join-code"
+                type="text"
+                maxlength="8"
+                placeholder="Room Code (K7M2P9)"
+                autocomplete="off"
+              />
+              <button type="submit" class="btn btn-gold">Join / Spectate</button>
+            </form>
+          </div>
+
+          <!-- Compact Training, Study & Archive Tools Strip -->
+          <div class="lobby-tools-strip" role="navigation" aria-label="Training and Study Tools">
+            <button type="button" id="btn-open-puzzles" class="btn btn-sm lobby-tool-btn">
+              <span>♟ Tactics Puzzles</span>
+              <span id="lobby-puzzle-rating-badge" class="badge badge-gold">1200</span>
+            </button>
+            <button type="button" id="btn-open-study" class="btn btn-sm lobby-tool-btn">
+              <span>📐 Study / Import &amp; Editor</span>
+            </button>
+            <button type="button" id="btn-open-archive" class="btn btn-sm lobby-tool-btn">
+              <span>📜 Game History</span>
+              <span id="lobby-archive-count-badge" class="badge badge-muted">0</span>
+            </button>
+          </div>
+
+          <!-- Play vs AI Bar (reuses Time Control, Variant & Preferred Side selectors below) -->
+          <section class="ai-lobby-bar" aria-label="Play against AI">
+            <div class="ai-lobby-info">
+              <div class="ai-lobby-head">
+                <h2>Play vs AI</h2>
+                <span id="ai-settings-pill" class="badge badge-muted">10+5 Rapid · Random Side</span>
+                <label
+                  class="check-label ai-online-toggle"
+                  title="Host as a live online room with a shareable invite link so friends can watch as Spectators"
+                >
+                  <input id="check-ai-online" type="checkbox" />
+                  <span>Watchable Online Room</span>
+                </label>
+              </div>
+              <p id="ai-profile-desc" class="ai-profile-desc"></p>
+            </div>
+            <div class="ai-lobby-controls">
+              <select id="select-ai-difficulty" aria-label="AI Difficulty"></select>
+              <button type="button" id="btn-play-ai" class="btn btn-gold">Play vs AI</button>
+            </div>
+          </section>
+
+          <div class="lobby-columns">
+            <!-- Left: Create Lobby -->
+            <section class="lobby-box">
+              <h2>Create a Lobby</h2>
+              <form id="create-lobby-form" class="create-form">
+                <div class="field-row">
+                  <label class="field">
+                    <span>Table Name</span>
+                    <input id="input-room-name" type="text" maxlength="36" placeholder="e.g. Friday Night Blitz" />
+                  </label>
+                  <label class="field">
+                    <span>Variant</span>
+                    <select id="select-variant">
+                      <option value="standard">Standard FIDE</option>
+                      <option value="chess960">Chess960 (Fischer Random)</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div class="field-row">
+                  <label class="field">
+                    <span>Time Control (FIDE Fischer)</span>
+                    <select id="select-time-control"></select>
+                  </label>
+                  <label class="field">
+                    <span>Preferred Side</span>
+                    <select id="select-color">
+                      <option value="random">Random (Fair)</option>
+                      <option value="w">White</option>
+                      <option value="b">Black</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div class="checkbox-row">
+                  <label class="check-label">
+                    <input id="check-public" type="checkbox" checked />
+                    <span>Public Lobby Browser</span>
+                  </label>
+                  <label class="check-label">
+                    <input id="check-spec-chat" type="checkbox" checked />
+                    <span>Allow Spectator Chat</span>
+                  </label>
+                </div>
+
+                <div class="create-actions">
+                  <button type="submit" class="btn btn-gold btn-lg">Create Online Lobby</button>
+                  <button type="button" id="btn-local-game" class="btn btn-ghost">
+                    Local Pass &amp; Play
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <!-- Right: Active Public Lobbies -->
+            <section class="lobby-box">
+              <div class="box-header">
+                <h2>Active Lobbies</h2>
+                <button id="btn-refresh-lobbies" class="btn btn-xs btn-ghost">Refresh</button>
+              </div>
+              <div id="lobby-list" class="lobby-list">
+                <div class="empty-state">No open lobbies yet. Create one to start playing!</div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pawn Promotion Modal (FIDE Article 3.7.3.3) -->
+      <div id="promotion-modal" class="modal-backdrop hidden">
+        <div class="modal-card glass promotion-card">
+          <h3 id="promo-modal-title">Choose Promotion Piece</h3>
+          <p id="promo-modal-sub" class="modal-sub">FIDE Art. 3.7.3.3 — Replace pawn with Queen, Rook, Bishop, or Knight</p>
+          <div class="promo-grid">
+            <button class="promo-btn" data-promo="q">
+              <span class="promo-icon">♕</span>
+              <span>Queen</span>
+            </button>
+            <button class="promo-btn" data-promo="r">
+              <span class="promo-icon">♖</span>
+              <span>Rook</span>
+            </button>
+            <button class="promo-btn" data-promo="b">
+              <span class="promo-icon">♗</span>
+              <span>Bishop</span>
+            </button>
+            <button class="promo-btn" data-promo="n">
+              <span class="promo-icon">♘</span>
+              <span>Knight</span>
+            </button>
+          </div>
+          <button id="btn-cancel-promo" class="btn btn-sm btn-ghost">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Custom 3D Models Preview / Swap Drawer -->
+      <div id="models-modal" class="modal-backdrop hidden">
+        <div class="modal-card glass models-card">
+          <div class="modal-header">
+            <div>
+              <h3>Custom 3D Model Slots (.glb / .gltf)</h3>
+              <p class="modal-sub">
+                Currently using Blender procedural Staunton models. Drop in your custom Blender exports below to test scale, pivot &amp; materials live, or replace files in <code>public/models/pieces/</code>.
+              </p>
+            </div>
+            <button id="btn-close-models" class="btn btn-xs btn-ghost">✕</button>
+          </div>
+
+          <div class="models-options">
+            <label class="field-inline">
+              <span>Material Mode</span>
+              <select id="select-tint-mode" class="select-sm">
+                <option value="recolor">Recolor (Theme White/Black)</option>
+                <option value="tint">Subtle Tint (Keep Textures)</option>
+                <option value="preserve">Preserve Custom Blender Materials</option>
+              </select>
+            </label>
+            <label class="check-label">
+              <input id="check-auto-normalize" type="checkbox" checked />
+              <span>Auto-Ground &amp; Normalize Height</span>
+            </label>
+            <button id="btn-reset-models" class="btn btn-xs btn-ghost">Reset to Defaults</button>
+          </div>
+
+          <div id="model-slot-list" class="model-slot-list"></div>
+        </div>
+      </div>
+
+      <!-- Player Settings Modal -->
+      <div id="settings-modal" class="modal-backdrop hidden">
+        <div class="modal-card glass settings-card">
+          <div class="modal-header">
+            <div>
+              <h3>Player Settings</h3>
+              <p class="modal-sub">Preferences are saved automatically to this browser.</p>
+            </div>
+            <button id="btn-close-settings" type="button" class="btn btn-xs btn-ghost">✕</button>
+          </div>
+
+          <div class="settings-list">
+            <label class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-title">Auto-Queen Promotion</span>
+                <span class="setting-desc">Skip promotion dialog (hold Alt or Shift while clicking/dropping to underpromote)</span>
+              </div>
+              <input id="setting-auto-queen" type="checkbox" />
+            </label>
+
+            <label class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-title">Move Confirmation</span>
+                <span class="setting-desc">2-step preview &amp; confirm before sending normal moves (Enter / Esc)</span>
+              </div>
+              <input id="setting-move-confirm" type="checkbox" />
+            </label>
+
+            <div class="setting-row setting-row-select">
+              <div class="setting-copy">
+                <span class="setting-title">3D Animation Speed</span>
+                <span class="setting-desc">Control piece glide &amp; checkmate topple timing</span>
+              </div>
+              <select id="setting-anim-speed" class="select-sm" aria-label="3D Animation Speed">
+                <option value="normal">Normal</option>
+                <option value="fast">Fast</option>
+                <option value="instant">Instant</option>
+              </select>
+            </div>
+
+            <label class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-title">Low-Time Warning SFX (&lt; 10s)</span>
+                <span class="setting-desc">Alert under 10s and soft ticks at 5s, 3s, 2s, 1s on your clock</span>
+              </div>
+              <input id="setting-low-time" type="checkbox" checked />
+            </label>
+
+            <label class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-title">Board Coordinates</span>
+                <span class="setting-desc">Display rank (1–8) and file (a–h) markers along the board bezel</span>
+              </div>
+              <input id="setting-show-coords" type="checkbox" checked />
+            </label>
+
+            <label class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-title">Legal Move Indicators</span>
+                <span class="setting-desc">Highlight legal destination dots, capture rings, and castling targets</span>
+              </div>
+              <input id="setting-show-legal" type="checkbox" checked />
+            </label>
+
+            <label class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-title">Blindfold Mode</span>
+                <span class="setting-desc">Hide 3D pieces for blindfold visualization practice</span>
+              </div>
+              <input id="setting-blindfold" type="checkbox" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Study / Import FEN & PGN + Board Editor Modal -->
+      <div id="study-modal" class="modal-backdrop hidden">
+        <div class="modal-card glass study-card">
+          <div class="modal-header">
+            <div>
+              <h3>Study · Import FEN / PGN &amp; Board Editor</h3>
+              <p class="modal-sub">Analyze any game or custom setup in 3D, or practice directly against the AI.</p>
+            </div>
+            <button id="btn-close-study" type="button" class="btn btn-xs btn-ghost">✕</button>
+          </div>
+
+          <div class="study-tabs">
+            <button type="button" class="study-tab-btn active" data-study-tab="import">Import FEN / PGN</button>
+            <button type="button" class="study-tab-btn" data-study-tab="editor">Board Editor</button>
+          </div>
+
+          <div id="study-pane-import" class="study-pane active">
+            <div class="study-quick-samples">
+              <span class="study-samples-label">Quick load:</span>
+              <button type="button" id="btn-study-sample-pgn" class="btn btn-xs btn-ghost">Opera Game PGN</button>
+              <button type="button" id="btn-study-sample-fen" class="btn btn-xs btn-ghost">Lucena Endgame FEN</button>
+              <button type="button" id="btn-study-clear" class="btn btn-xs btn-ghost">Clear</button>
+            </div>
+            <textarea
+              id="study-import-input"
+              class="study-textarea"
+              rows="7"
+              spellcheck="false"
+              placeholder="Paste a FEN position (e.g. rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1) or a full PGN game..."
+            ></textarea>
+            <div id="study-import-status" class="study-status hidden"></div>
+            <div class="study-actions">
+              <button type="button" id="btn-study-load-analysis" class="btn btn-gold">Load into Analysis</button>
+              <button type="button" id="btn-study-play-ai" class="btn btn-ghost">Play vs AI from Position</button>
+            </div>
+          </div>
+
+          <div id="study-pane-editor" class="study-pane">
+            <div id="board-editor-mount"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Saved Game History Archive Modal -->
+      <div id="archive-modal" class="modal-backdrop hidden">
+        <div class="modal-card glass archive-card">
+          <div class="modal-header">
+            <div>
+              <div class="archive-title-row">
+                <h3>Saved Game History</h3>
+                <span id="archive-count-pill" class="badge badge-muted">0 games</span>
+              </div>
+              <p class="modal-sub">Completed Online, AI, and Local matches are saved locally (up to 50 recent games).</p>
+            </div>
+            <div class="archive-header-actions">
+              <button id="btn-clear-archive" type="button" class="btn btn-xs btn-danger hidden">Clear All</button>
+              <button id="btn-close-archive" type="button" class="btn btn-xs btn-ghost">✕</button>
+            </div>
+          </div>
+
+          <div id="archive-list" class="archive-list"></div>
+        </div>
+      </div>
+
+      <!-- Checkmate / Game Result Summary Modal -->
+      <div id="result-modal" class="modal-backdrop hidden">
+        <div class="modal-card glass result-card">
+          <button id="btn-close-result" type="button" class="btn btn-xs btn-ghost result-close-btn" title="Dismiss">✕</button>
+          <div class="result-hero">
+            <div id="result-modal-icon" class="result-icon">♔</div>
+            <h3 id="result-modal-title" class="result-title">White Wins!</h3>
+            <p id="result-modal-sub" class="result-sub">White wins by Checkmate (FIDE Art. 5.1.1)</p>
+          </div>
+
+          <div class="result-matchup">
+            <div class="result-player">
+              <span class="piece-dot dot-white"></span>
+              <span id="result-white-name" class="result-player-name">White</span>
+            </div>
+            <span id="result-score-pill" class="result-score-pill">1-0</span>
+            <div class="result-player result-player-right">
+              <span id="result-black-name" class="result-player-name">Black</span>
+              <span class="piece-dot dot-black"></span>
+            </div>
+          </div>
+
+          <div id="result-meta-badges" class="result-meta-badges"></div>
+
+          <div class="result-actions-primary">
+            <button id="btn-result-analyze" type="button" class="btn btn-analyze btn-analyze-primary">
+              Analyze Game
+            </button>
+            <button id="btn-result-rematch" type="button" class="btn btn-gold">Rematch</button>
+          </div>
+
+          <div class="result-actions-secondary">
+            <button id="btn-result-copy-pgn" type="button" class="btn btn-xs btn-ghost">Copy PGN</button>
+            <button id="btn-result-export-pgn" type="button" class="btn btn-xs btn-ghost">Export .pgn</button>
+            <button id="btn-result-view-board" type="button" class="btn btn-xs btn-ghost">View Board</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast Container -->
+      <div id="toast-container"></div>
+    </div>
+  </body>
+</html>
